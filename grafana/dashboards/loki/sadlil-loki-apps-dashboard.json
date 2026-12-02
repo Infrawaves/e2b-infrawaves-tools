@@ -12,7 +12,7 @@
       }
     ]
   },
-  "description": "Log Viewer Dashboard for Loki",
+  "description": "按应用、日志级别、团队、沙箱 ID 和关键字筛选 Loki 日志。日志明细遵循右上角选择的时间范围。",
   "editable": false,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
@@ -27,7 +27,7 @@
       "title": "View In Explore",
       "tooltip": "",
       "type": "link",
-      "url": "/explore?orgId=1&left=[\"now-1h\",\"now\",\"Loki\",{\"expr\":\"{service_name=\\\"$app\\\"}\"},{\"ui\":[true,true,true,\"none\"]}]"
+      "url": "/explore?orgId=1&left=[\"now-1h\",\"now\",\"Loki\",{\"expr\":\"{service_name=~\\\"${app:regex}\\\", level=~\\\"${level:regex}\\\", teamID=~\\\"${team:regex}\\\"} | sandboxID=~`$sandbox.*` |= `$search` | json\"},{\"ui\":[true,true,true,\"none\"]}]"
     },
     {
       "asDropdown": false,
@@ -50,102 +50,10 @@
         "uid": "${DS_LOKI}"
       },
       "gridPos": {
-        "h": 3,
-        "w": 24,
-        "x": 0,
-        "y": 0
-      },
-      "id": 6,
-      "options": {
-        "__angularMigration": {
-          "autoMigrateFrom": "graph",
-          "originalOptions": {
-            "aliasColors": {},
-            "bars": true,
-            "dashLength": 10,
-            "dashes": false,
-            "fill": 1,
-            "fillGradient": 0,
-            "hiddenSeries": false,
-            "legend": {
-              "avg": false,
-              "current": false,
-              "max": false,
-              "min": false,
-              "show": false,
-              "total": false,
-              "values": false
-            },
-            "lines": false,
-            "linewidth": 1,
-            "nullPointMode": "null",
-            "percentage": false,
-            "pointradius": 2,
-            "points": false,
-            "renderer": "flot",
-            "seriesOverrides": [],
-            "spaceLength": 10,
-            "stack": false,
-            "steppedLine": false,
-            "thresholds": [],
-            "timeRegions": [],
-            "tooltip": {
-              "shared": true,
-              "sort": 0,
-              "value_type": "individual"
-            },
-            "xaxis": {
-              "mode": "time",
-              "show": true,
-              "values": []
-            },
-            "yaxes": [
-              {
-                "$$hashKey": "object:168",
-                "format": "short",
-                "logBase": 1,
-                "show": false
-              },
-              {
-                "$$hashKey": "object:169",
-                "format": "short",
-                "logBase": 1,
-                "show": false
-              }
-            ],
-            "yaxis": {
-              "align": false
-            }
-          }
-        }
-      },
-      "pluginVersion": "7.1.0",
-      "targets": [
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "${DS_LOKI}"
-          },
-          "expr": "sum(count_over_time({service_name=~\"$app\", level=~\"$level\", teamID=~\"$team\"} | sandboxID=~`$sandbox.*` |= `$search` [$__interval]))",
-          "legendFormat": "",
-          "refId": "A"
-        }
-      ],
-      "timeFrom": "${sbxwin}",
-      "timeShift": "${sbxshift}",
-      "title": "",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "loki",
-        "uid": "${DS_LOKI}"
-      },
-      "gridPos": {
         "h": 25,
         "w": 24,
         "x": 0,
-        "y": 3
+        "y": 0
       },
       "id": 2,
       "options": {
@@ -155,7 +63,7 @@
         "showCommonLabels": false,
         "showLabels": false,
         "showTime": true,
-        "sortOrder": "Ascending",
+        "sortOrder": "Descending",
         "wrapLogMessage": true
       },
       "pluginVersion": "",
@@ -165,14 +73,14 @@
             "type": "loki",
             "uid": "${DS_LOKI}"
           },
-          "expr": "{service_name=~\"$app\", level=~\"$level\", teamID=~\"$team\"} | sandboxID=~`$sandbox.*` |= `$search` | json | line_format `{{ if .message }}{{ printf \"%-5s\" .level | upper }} [{{ .logger }}] {{ .message }}{{ with .sandboxID }} sbx={{ . }}{{ end }}{{ with .operation_id }} (op {{ . }}){{ end }}{{ with .command }} cmd={{ . }}{{ end }}{{ with .path }} path={{ . }}{{ end }}{{ with .method }} {{ . }}{{ end }}{{ with .process_result_status }} → {{ . }}{{ end }}{{ with .error }} ⚠ error={{ . }}{{ end }}{{ with .kill_reason }} kill_reason={{ . }}{{ end }}{{ else }}{{ __line__ }}{{ end }}`",
+          "expr": "{service_name=~\"${app:regex}\", level=~\"${level:regex}\", teamID=~\"${team:regex}\"} | sandboxID=~`$sandbox.*` |= `$search` | json | line_format `{{ if .message }}{{ printf \"%-5s\" .level | upper }} [{{ .logger }}] {{ .message }}{{ with .sandboxID }} sbx={{ . }}{{ end }}{{ with .operation_id }} (op {{ . }}){{ end }}{{ with .command }} cmd={{ . }}{{ end }}{{ with .path }} path={{ . }}{{ end }}{{ with .method }} {{ . }}{{ end }}{{ with .process_result_status }} → {{ . }}{{ end }}{{ with .error }} ⚠ error={{ . }}{{ end }}{{ with .kill_reason }} kill_reason={{ . }}{{ end }}{{ else }}{{ __line__ }}{{ end }}`",
           "legendFormat": "",
+          "maxLines": 200,
+          "queryType": "range",
           "refId": "A"
         }
       ],
-      "timeFrom": "${sbxwin}",
-      "timeShift": "${sbxshift}",
-      "title": "",
+      "title": "日志明细",
       "transparent": true,
       "type": "logs"
     }
@@ -188,7 +96,7 @@
           "text": "Loki",
           "value": "afo6wk07j06iob"
         },
-        "hide": 0,
+        "hide": 2,
         "includeAll": false,
         "label": "Loki 数据源",
         "name": "DS_LOKI",
@@ -196,24 +104,7 @@
         "query": "loki",
         "refresh": 1,
         "regex": "",
-        "skipUrlSync": false,
-        "type": "datasource"
-      },
-      {
-        "current": {
-          "selected": true,
-          "text": "prod_e2b_clickhouse",
-          "value": "cfyzcpdk3t7uoa"
-        },
-        "hide": 0,
-        "includeAll": false,
-        "label": "ClickHouse 数据源",
-        "name": "DS_CLICKHOUSE",
-        "options": [],
-        "query": "grafana-clickhouse-datasource",
-        "refresh": 1,
-        "regex": "",
-        "skipUrlSync": false,
+        "skipUrlSync": true,
         "type": "datasource"
       },
       {
@@ -242,7 +133,7 @@
         "query": "label_values(service_name)",
         "refresh": 1,
         "regex": "",
-        "skipUrlSync": false,
+        "skipUrlSync": true,
         "sort": 0,
         "type": "query"
       },
@@ -264,7 +155,7 @@
         "definition": "label_values(level)",
         "hide": 0,
         "includeAll": true,
-        "label": "级别(索引·快)",
+        "label": "级别（索引·快）",
         "multi": true,
         "name": "level",
         "options": [],
@@ -276,7 +167,7 @@
         },
         "refresh": 1,
         "regex": "",
-        "skipUrlSync": false,
+        "skipUrlSync": true,
         "sort": 1,
         "type": "query"
       },
@@ -298,7 +189,7 @@
         "definition": "label_values(teamID)",
         "hide": 0,
         "includeAll": true,
-        "label": "团队(索引·快)",
+        "label": "团队（索引·快）",
         "multi": true,
         "name": "team",
         "options": [],
@@ -310,7 +201,7 @@
         },
         "refresh": 1,
         "regex": "",
-        "skipUrlSync": false,
+        "skipUrlSync": true,
         "sort": 1,
         "type": "query"
       },
@@ -320,10 +211,10 @@
           "value": ""
         },
         "hide": 0,
-        "label": "沙箱ID(元数据·较快)",
+        "label": "Sandbox ID（可输入前缀）",
         "name": "sandbox",
         "query": "",
-        "skipUrlSync": false,
+        "skipUrlSync": true,
         "type": "textbox"
       },
       {
@@ -332,78 +223,16 @@
           "value": ""
         },
         "hide": 0,
-        "label": "关键字(全文·慢)",
+        "label": "关键字（全文·慢）",
         "name": "search",
         "query": "",
-        "skipUrlSync": false,
+        "skipUrlSync": true,
         "type": "textbox"
-      },
-      {
-        "allValue": null,
-        "current": {},
-        "datasource": {
-          "type": "grafana-clickhouse-datasource",
-          "uid": "${DS_CLICKHOUSE}"
-        },
-        "definition": "SELECT '7h' AS win FROM (SELECT toInt64(ifNull(min(toUnixTimestamp64Milli(timestamp)),0)) AS m FROM sandbox_events WHERE sandbox_id='$sandbox' AND type='sandbox.lifecycle.created' AND timestamp >= now() - INTERVAL 30 DAY)",
-        "hide": 2,
-        "includeAll": false,
-        "label": "sbxwin",
-        "multi": false,
-        "name": "sbxwin",
-        "options": [],
-        "query": {
-          "format": 1,
-          "meta": {
-            "builderOptions": {
-              "mode": "list"
-            }
-          },
-          "queryType": "table",
-          "rawSql": "SELECT '7h' AS win FROM (SELECT toInt64(ifNull(min(toUnixTimestamp64Milli(timestamp)),0)) AS m FROM sandbox_events WHERE sandbox_id='$sandbox' AND type='sandbox.lifecycle.created' AND timestamp >= now() - INTERVAL 30 DAY)",
-          "refId": "A"
-        },
-        "refresh": 2,
-        "regex": "",
-        "skipUrlSync": true,
-        "sort": 0,
-        "type": "query"
-      },
-      {
-        "allValue": null,
-        "current": {},
-        "datasource": {
-          "type": "grafana-clickhouse-datasource",
-          "uid": "${DS_CLICKHOUSE}"
-        },
-        "definition": "SELECT if(m=0,'0m', concat(toString(toInt64((toUnixTimestamp64Milli(now64(3)) - (m + 21600000))/60000)),'m')) AS shift FROM (SELECT toInt64(ifNull(min(toUnixTimestamp64Milli(timestamp)),0)) AS m FROM sandbox_events WHERE sandbox_id='$sandbox' AND type='sandbox.lifecycle.created' AND timestamp >= now() - INTERVAL 30 DAY)",
-        "hide": 2,
-        "includeAll": false,
-        "label": "sbxshift",
-        "multi": false,
-        "name": "sbxshift",
-        "options": [],
-        "query": {
-          "format": 1,
-          "meta": {
-            "builderOptions": {
-              "mode": "list"
-            }
-          },
-          "queryType": "table",
-          "rawSql": "SELECT if(m=0,'0m', concat(toString(toInt64((toUnixTimestamp64Milli(now64(3)) - (m + 21600000))/60000)),'m')) AS shift FROM (SELECT toInt64(ifNull(min(toUnixTimestamp64Milli(timestamp)),0)) AS m FROM sandbox_events WHERE sandbox_id='$sandbox' AND type='sandbox.lifecycle.created' AND timestamp >= now() - INTERVAL 30 DAY)",
-          "refId": "A"
-        },
-        "refresh": 2,
-        "regex": "",
-        "skipUrlSync": true,
-        "sort": 0,
-        "type": "query"
       }
     ]
   },
   "time": {
-    "from": "now-1h",
+    "from": "now-24h",
     "to": "now"
   },
   "timepicker": {
@@ -461,6 +290,16 @@
       {
         "display": "最近 7 天",
         "from": "now-7d",
+        "to": "now"
+      },
+      {
+        "display": "最近 14 天（建议填写 Sandbox ID）",
+        "from": "now-14d",
+        "to": "now"
+      },
+      {
+        "display": "最近 30 天（建议填写 Sandbox ID）",
+        "from": "now-30d",
         "to": "now"
       }
     ],

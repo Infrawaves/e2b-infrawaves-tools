@@ -132,5 +132,32 @@ grafana/
 | `scripts/sync-grafana-alerts.py` | 推 `alerts/*.yaml`(Prom 风格→Grafana 三阶段) |
 | `scripts/validate-grafana.py` | 跑全部 PromQL 对线上校验 |
 | `grafana/toggle_alert.sh` | 暂停/启用/查看单条告警规则 isPaused |
+| `scripts/sync-grafana-team-names.py` | 从 E2B PostgreSQL `public.teams` 刷新沙箱创建告警中的 `team_name` 映射 |
+
+### 沙箱创建告警的 team 名映射
+
+创建类告警查询运行在 Loki 上，不能在告警表达式里直接 JOIN PostgreSQL。映射脚本每天读取
+E2B 主库 `public.teams` 中未删除的 team，再更新 Grafana 托管的 499/4xx/5xx 三条告警规则；
+团队改名或新建后最迟在下一次同步后生效。查询失败或团队表意外为空时脚本会报错并保留现有规则。
+
+配置 `.env` 中的 `GRAFANA_URL`、`TEAM_POSTGRES_DS_UID`，以及 `GRAFANA_TOKEN`（推荐）或
+`GRAFANA_USER`/`GRAFANA_PASS`。Grafana 凭据需要能查询该 PostgreSQL datasource、读取并更新告警规则。
+先手动验证：
+
+```bash
+python3 scripts/sync-grafana-team-names.py --dry-run
+python3 scripts/sync-grafana-team-names.py
+```
+
+在可访问 Grafana 和 E2B PostgreSQL datasource 的运维机上，以 Asia/Shanghai 时区添加每日
+00:00 的 cron（脚本从仓库根目录 `.env` 读取凭据；确保 cron 用户有权限读取该文件）：
+
+```cron
+CRON_TZ=Asia/Shanghai
+0 0 * * * cd /path/to/e2b-infrawaves-tools && /usr/bin/python3 scripts/sync-grafana-team-names.py >> /var/log/grafana-team-name-sync.log 2>&1
+```
+
+`alerts/provisioning/alert-rules.json` 是线上规则的导出快照，不是告警运行时数据源；定时同步直接更新 Grafana
+中的托管规则，不会改写该快照。
 
 > **注意**:`alerts/provisioning/*.json` 是线上实况的只读存档(便于审计/跨环境复制),当前**没有**自动回推脚本;修改托管告警仍走 provisioning API(见 `grafana/toggle_alert.sh` 的调用方式)。`contact-points.json` 里的 `${FEISHU_WEBHOOK_*}` 占位符需在目标环境用真实 webhook 替换后再导入。
