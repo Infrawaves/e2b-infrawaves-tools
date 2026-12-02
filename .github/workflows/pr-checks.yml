@@ -33,6 +33,10 @@ jobs:
       - name: Validate JSON (dashboards / alerts provisioning)
         run: |
           set -euo pipefail
+          if [ ! -d grafana ]; then
+            echo "No grafana directory present, skipping JSON validation."
+            exit 0
+          fi
           fail=0
           while IFS= read -r f; do
             if ! python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$f"; then
